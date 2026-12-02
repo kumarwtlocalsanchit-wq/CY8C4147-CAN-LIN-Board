@@ -1,0 +1,239 @@
+<title>Field Comm Node Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: single reading column; wide schematic-style SVG in its own scroller, then pin budget + open items */
+:root{
+  --bg:#f5f7f6; --surface:#ffffff; --fg:#17201d; --muted:#5a6863; --line:#c9d3cf;
+  --mask:#0f5a4a; --copper:#b8642a; --bus:#2b5fa8; --warn:#a8402b;
+  --tint-mask:#e3f0ec; --tint-copper:#f7ebe1; --tint-bus:#e5edf8; --tint-gray:#eef1f0; --tint-warn:#f8e6e1;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --surface:#161e1b; --fg:#e4ece9; --muted:#97a6a0; --line:#2f3b37;
+  --mask:#4fc3a1; --copper:#e39a62; --bus:#7aa7e8; --warn:#ec8a74;
+  --tint-mask:#173129; --tint-copper:#33241a; --tint-bus:#18253a; --tint-gray:#1d2522; --tint-warn:#36201b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --surface:#161e1b; --fg:#e4ece9; --muted:#97a6a0; --line:#2f3b37;
+  --mask:#4fc3a1; --copper:#e39a62; --bus:#7aa7e8; --warn:#ec8a74;
+  --tint-mask:#173129; --tint-copper:#33241a; --tint-bus:#18253a; --tint-gray:#1d2522; --tint-warn:#36201b; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--display);font-weight:600;font-size:1.9rem;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:1.2rem;margin:0 0 10px}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted)}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto;padding:12px}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.85rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:4px;border-radius:2px;display:inline-block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.total td{font-weight:600}
+tr.free td{color:var(--mask);font-weight:600;border-bottom:none}
+.sig{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+.tablebox{overflow-x:auto}
+ol,ul{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+li{max-width:68ch}
+.note{font-size:.85rem;color:var(--muted)}
+.chip{font-family:var(--mono);font-size:.72rem;padding:1px 7px;border-radius:99px;background:var(--tint-copper);color:var(--copper);white-space:nowrap}
+.chip.w{background:var(--tint-warn);color:var(--warn)}
+.removed{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.removed p{color:var(--muted);font-size:.9rem}
+.removed s{color:var(--muted)}
+/* SVG */
+.b{stroke-width:1.5}
+.b-mask{fill:var(--tint-mask);stroke:var(--mask)}
+.b-pow{fill:var(--tint-copper);stroke:var(--copper)}
+.b-bus{fill:var(--tint-bus);stroke:var(--bus)}
+.b-gray{fill:var(--tint-gray);stroke:var(--muted)}
+.b-conn{fill:var(--surface);stroke:var(--fg)}
+.t{fill:var(--fg);font-family:var(--body);font-size:13px}
+.th{fill:var(--fg);font-family:var(--display);font-weight:600;font-size:14px}
+.tm{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.tl{fill:var(--muted);font-family:var(--mono);font-size:10.5px}
+.w-pow{stroke:var(--copper);stroke-width:2;fill:none}
+.w-bus{stroke:var(--bus);stroke-width:2;fill:none}
+.w-sig{stroke:var(--muted);stroke-width:1.5;fill:none}
+.w-hdr{stroke:var(--mask);stroke-width:2;fill:none}
+.ah-pow{fill:var(--copper)} .ah-bus{fill:var(--bus)} .ah-sig{fill:var(--muted)} .ah-hdr{fill:var(--mask)}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <div class="eyebrow">Block diagram · rev B · after senior review</div>
+    <h1>Field Comm Node Board</h1>
+    <p class="lede">A minimal CAN-FD / LIN node for field debugging and for commanding pump and light edge nodes. It has only an LDO, the MCU, two transceivers and a debug header. Every MCU pin goes out to the main headers.</p>
+  </header>
+
+  <section class="diagram" aria-label="Block diagram">
+    <svg viewBox="0 0 1060 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Board block diagram rev B">
+      <defs>
+        <marker id="ap" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" class="ah-pow"/></marker>
+        <marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="ah-bus"/></marker>
+        <marker id="as" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="ah-sig"/></marker>
+        <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="ah-hdr"/></marker>
+      </defs>
+
+      <!-- J1 power -->
+      <rect class="b b-conn" x="20" y="70" width="140" height="100" rx="6"/>
+      <text class="th" x="32" y="94">J1 · Power in</text>
+      <text class="tm" x="32" y="116">1 VBAT 12 V</text>
+      <text class="tm" x="32" y="134">2 IGN</text>
+      <text class="tm" x="32" y="152">3 GND</text>
+
+      <!-- LDO -->
+      <rect class="b b-pow" x="210" y="70" width="180" height="90" rx="6"/>
+      <text class="th" x="222" y="93">TLS850C2TE V50</text>
+      <text class="t" x="222" y="112">LDO 5 V / 500 mA</text>
+      <text class="tm" x="222" y="130">always-on · low Iq</text>
+      <text class="tm" x="222" y="146">RO → XRES</text>
+
+      <!-- Sense -->
+      <rect class="b b-gray" x="210" y="230" width="180" height="70" rx="6"/>
+      <text class="th" x="222" y="253">Sense dividers</text>
+      <text class="tm" x="222" y="272">IGN → wake GPIO</text>
+      <text class="tm" x="222" y="288">VBAT → ADC</text>
+
+      <path class="w-pow" d="M160 100 H208" marker-end="url(#ap)"/>
+      <text class="tl" x="166" y="94">VBAT</text>
+      <path class="w-sig" d="M160 140 H185 V265 H208" marker-end="url(#as)"/>
+      <text class="tl" x="128" y="200">IGN, VBAT</text>
+      <path class="w-pow" d="M390 105 H438" marker-end="url(#ap)"/>
+      <text class="tl" x="398" y="99">5 V</text>
+      <path class="w-sig" d="M390 145 H438" marker-end="url(#as)"/>
+      <text class="tl" x="396" y="139">XRES</text>
+      <path class="w-sig" d="M390 265 H438" marker-end="url(#as)"/>
+      <text class="tl" x="396" y="259">2 pins</text>
+
+      <!-- MCU -->
+      <rect class="b b-mask" x="440" y="70" width="230" height="290" rx="8" style="stroke-width:2.5"/>
+      <text class="tm" x="458" y="98">MCU · U1</text>
+      <text class="th" x="458" y="122" style="font-size:16px">CY8C4147LQS-S473</text>
+      <text class="t" x="458" y="146">PSoC 4 · Cortex-M0+ 48 MHz</text>
+      <text class="t" x="458" y="166">128 KB flash · 40-QFN</text>
+      <text class="t" x="458" y="186">34 GPIO · VDD = 5 V</text>
+      <text class="t" x="458" y="206">CAN FD (classic / FD by FW)</text>
+      <text class="tm" x="458" y="240">Firmware roles:</text>
+      <text class="tm" x="458" y="258">LIN master · CAN node</text>
+      <text class="tm" x="458" y="274">CAN↔LIN gateway · simulator</text>
+      <text class="tm" x="458" y="290">fail-safe supervisor</text>
+      <text class="tm" x="458" y="306">sniffer / logger via debug</text>
+      <text class="tm" x="458" y="322">(RTT) or header UART</text>
+
+      <!-- Transceivers -->
+      <rect class="b b-bus" x="720" y="70" width="170" height="90" rx="6"/>
+      <text class="th" x="732" y="93">TLE9351VBSJ</text>
+      <text class="t" x="732" y="112">CAN FD transceiver</text>
+      <text class="tm" x="732" y="130">VCC = VIO = 5 V</text>
+      <text class="tm" x="732" y="146">STB ← GPIO</text>
+
+      <rect class="b b-bus" x="720" y="210" width="170" height="90" rx="6"/>
+      <text class="th" x="732" y="233">TLE7259-3GE</text>
+      <text class="t" x="732" y="252">LIN transceiver</text>
+      <text class="tm" x="732" y="270">VS ← VBAT (via diode)</text>
+      <text class="tm" x="732" y="286">EN ← GPIO</text>
+
+      <path class="w-sig" d="M670 100 H718" marker-start="url(#as)" marker-end="url(#as)"/><text class="tl" x="676" y="94">TX/RX</text>
+      <path class="w-sig" d="M670 138 H718" marker-end="url(#as)"/><text class="tl" x="676" y="132">STB</text>
+      <path class="w-sig" d="M670 240 H718" marker-start="url(#as)" marker-end="url(#as)"/><text class="tl" x="676" y="234">TX/RX</text>
+      <path class="w-sig" d="M670 278 H718" marker-end="url(#as)"/><text class="tl" x="676" y="272">EN</text>
+
+      <!-- J2 bus -->
+      <rect class="b b-conn" x="950" y="70" width="90" height="230" rx="6"/>
+      <text class="th" x="962" y="94">J2 · Bus</text>
+      <text class="tm" x="962" y="120">1 CAN_H</text>
+      <text class="tm" x="962" y="138">2 CAN_L</text>
+      <text class="tm" x="962" y="245">3 LIN</text>
+      <text class="tm" x="962" y="280">4 GND</text>
+
+      <path class="w-bus" d="M890 115 H948" marker-start="url(#ab)" marker-end="url(#ab)"/>
+      <text class="tl" x="893" y="108">ESD·120Ω</text>
+      <path class="w-bus" d="M890 240 H948" marker-start="url(#ab)" marker-end="url(#ab)"/>
+      <text class="tl" x="893" y="233">1k+D jmp</text>
+
+      <!-- Bottom: SWD + headers -->
+      <rect class="b b-gray" x="210" y="420" width="180" height="110" rx="6"/>
+      <text class="th" x="222" y="444">J3 · SWD</text>
+      <text class="tm" x="222" y="464">10-pin Cortex 1.27 mm</text>
+      <text class="tm" x="222" y="480">SWDIO · SWCLK · nRESET</text>
+      <text class="tm" x="222" y="496">J-Link / MiniProg</text>
+      <text class="tm" x="222" y="512">reset + RTT log here</text>
+
+      <rect class="b b-mask" x="440" y="420" width="600" height="110" rx="6" style="stroke-width:2"/>
+      <text class="th" x="456" y="444">J4–J7 · Main headers, 2.54 mm</text>
+      <text class="t" x="456" y="468">All 34 GPIO + XRES, with VBAT · 5 V · GND on every header</text>
+      <text class="tm" x="456" y="490">Pins in use (CAN, LIN, SWD, sense) also break out here so they can be probed</text>
+      <text class="tm" x="456" y="508">Free pins: SPI · I²C · UART · ADC · GPIO for add-ons (external USB-UART, RS-485, display …)</text>
+
+      <path class="w-sig" d="M480 360 V418" marker-end="url(#as)"/>
+      <text class="tl" x="486" y="392">SWD</text>
+      <path class="w-sig" d="M480 390 H300 V418" marker-end="url(#as)"/>
+      <path class="w-hdr" d="M560 360 V418" marker-end="url(#ah)"/>
+      <path class="w-hdr" d="M600 360 V418" marker-end="url(#ah)"/>
+      <path class="w-hdr" d="M640 360 V418" marker-end="url(#ah)"/>
+      <text class="tl" x="650" y="392">all 34 GPIO + XRES</text>
+    </svg>
+  </section>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--copper)"></i>Power path</span>
+    <span><i class="sw" style="background:var(--bus)"></i>Field bus (to edge nodes)</span>
+    <span><i class="sw" style="background:var(--muted)"></i>Logic signal</span>
+    <span><i class="sw" style="background:var(--mask)"></i>To main headers</span>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2>Pin budget (34 GPIO)</h2>
+      <div class="tablebox">
+      <table>
+        <thead><tr><th>Function</th><th>Signals</th><th class="n">Pins</th></tr></thead>
+        <tbody>
+          <tr><td>SWD debug</td><td class="sig">SWDIO, SWCLK</td><td class="n">2</td></tr>
+          <tr><td>CAN FD</td><td class="sig">TX, RX, STB</td><td class="n">3</td></tr>
+          <tr><td>LIN</td><td class="sig">TX, RX, EN</td><td class="n">3</td></tr>
+          <tr><td>Ignition wake</td><td class="sig">IGN</td><td class="n">1</td></tr>
+          <tr><td>VBAT sense</td><td class="sig">ADC in</td><td class="n">1</td></tr>
+          <tr class="total"><td>Used on board</td><td></td><td class="n">10</td></tr>
+          <tr class="free"><td>Free for add-ons on headers</td><td></td><td class="n">24</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note" style="margin-top:10px">All 34 GPIO and XRES go to the headers, including the 10 used on the board. The 34-GPIO figure comes from distributor listings; check it against the datasheet.</p>
+    </section>
+
+    <section class="removed">
+      <h2>Removed in rev B</h2>
+      <p><s>Input protection</s> · <s>USB-C + USB-UART bridge</s> · <s>Power OR</s> · <s>RS-485 transceiver</s> · <s>OLED</s> · <s>LEDs</s> · <s>Buttons</s></p>
+      <h2 style="margin-top:16px">What this changes</h2>
+      <ul>
+        <li><b>PC link.</b> Logs and sniffer data reach the laptop through the J-Link (SEGGER RTT), or through a USB-UART dongle on header UART pins.</li>
+        <li><b>Bench power.</b> Use a 12 V supply on J1. USB power is gone.</li>
+        <li><b>Status.</b> The board has no visible indicators. Firmware reports "LIN: no VBAT" and bus faults over RTT/UART.</li>
+        <li><b>Reset.</b> Use the debugger's nRESET line or the XRES pin on the header.</li>
+        <li><b>No input protection.</b> A reverse-connected supply or a load-dump spike reaches the LDO and the LIN VS pin directly. <span class="chip w">risk</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <section>
+    <h2>Open items before schematic</h2>
+    <ol>
+      <li><b>Pin mux.</b> Assign CAN, LIN, SWD and the sense pins in Device Configurator, then group the free pins on the headers by function. <span class="chip">blocking</span></li>
+      <li><b>Header plan.</b> Decide the number of headers, the pin order and the silkscreen labels (port.pin + function).</li>
+      <li><b>Minimum protection.</b> Ask the senior about a DNP footprint for a series reverse-polarity diode. The LIN VS diode stays either way.</li>
+      <li><b>TLE7259 WK and INH.</b> Decide whether to use them or tie them off.</li>
+      <li><b>Connectors J1/J2.</b> Choose a locking type for the field, plus pin order.</li>
+      <li><b>LDO thermal check.</b> At 14 V in and 5 V out, sum the rail current and check the DPAK temperature rise. <span class="chip">your calc</span></li>
+      <li><b>Fail-safe behaviour.</b> Decide what the LIN nodes do when CAN goes silent.</li>
+    </ol>
+  </section>
+</div>
