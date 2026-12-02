@@ -299,14 +299,15 @@ li{max-width:68ch}
   <section>
     <h2>Open items before schematic</h2>
     <ol>
-      <li><b>CAN 2.0B vs FD.</b> Decide whether classic CAN is enough for the field networks, or change the MCU. <span class="chip w">blocking</span></li>
+      <li><b>CAN 2.0B vs FD (decided).</b> Keep the CY8C4147 with classic CAN 2.0B. On networks that carry FD frames, use listen-only mode.</li>
       <li><b>ECO crystal: fitted (decided).</b> The ±2% IMO is outside the CAN limit (~1.58%) and the LIN master limit (±0.5%). <b>16 MHz chosen.</b> CAN divides cleanly at 250 k / 500 k / 1 M straight from the crystal (BRP 4 / 2 / 1 at 16 TQ) and also from PLL 48 MHz (BRP 12 / 6 / 3). LIN 19 200 baud: divider 156.25 at 48 MHz, ~0.16 % error if rounded to 156, 0 % with the fractional divider. Still to check: the datasheet PLL input range accepts 16 MHz.</li>
       <li><b>LIN master / slave (decided).</b> Master = fit the 1 kΩ + diode jumper and flash the master firmware. Slave = remove the jumper and flash the slave firmware. No mode-detect GPIO.</li>
       <li><b>LIN master on SCB UART (approach found).</b> The PDL has <code>Cy_SCB_UART_SendBreakBlocking(base, width)</code>, width 4–16 bits. It temporarily widens the UART data width and sends one 0 byte, so 13 bits gives a valid LIN break. It busy-waits about 0.7 ms at 19.2 k, so the RTOS version should be a non-blocking copy that ends on the TX_DONE interrupt. The PDL's <code>cy_lin.h</code> is for PSoC 4 HVMS/PA only, so it isn't usable on this part.</li>
-      <li><b>Minimum protection.</b> Ask the senior about a DNP footprint for a series reverse-polarity diode. The LIN VS diode stays either way.</li>
+      <li><b>Input protection (decided).</b> None, as the senior asked. VBAT goes straight to the LDO; the LIN VS series diode stays as part of the transceiver circuit.</li>
       <li><b>TLE7259 WK and INH.</b> Decide whether to use them or tie them off.</li>
-      <li><b>Connectors J1/J2.</b> Choose a locking type for the field, plus pin order.</li>
+      <li><b>Connectors J1/J2 (decided).</b> 5.08 mm pluggable terminal blocks: J1 3-pin (VBAT, IGN, GND), J2 4-pin (CAN_H, CAN_L, LIN, GND).</li>
       <li><b>LDO thermal check.</b> At 14 V in and 5 V out, sum the rail current and check the DPAK temperature rise. <span class="chip">your calc</span></li>
+      <li><b>Next: KiCad 10 schematic</b> (generated). <span class="chip">in progress</span></li>
       <li><b>Fail-safe behaviour.</b> Decide what the LIN nodes do when CAN goes silent.</li>
     </ol>
   </section>
