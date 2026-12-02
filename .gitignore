@@ -1,0 +1,10 @@
+# Vendor datasheets: keep local, do not redistribute in the public repo
+document/datasheets/
+# KiCad local/backup files
+*.kicad_prl
+*-backups/
+_autosave-*
+fp-info-cache
+__pycache__/
+hardware/kicad/*.rpt
+hardware/kicad/*.net

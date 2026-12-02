@@ -10,7 +10,7 @@ A CAN-FD / LIN communication node used for debugging in the field and for sendin
 |---|---|
 | MCU | CY8C4147LQS-S473 (PSoC 4100S Plus, Cortex-M0+, CAN 2.0B, 40-QFN, 34 GPIO, 4 SCB) |
 | LDO | TLS850C2TE V50 (5 V / 500 mA, always-on) |
-| CAN FD transceiver | TLE9351VBSJ |
+| CAN FD transceiver | TLE9351BVSJ |
 | LIN transceiver | TLE7259-3GE |
 | Debug | 10-pin Cortex SWD header |
 | Headers | All 34 GPIO + XRES, VBAT, 5 V, GND on 2.54 mm headers |
