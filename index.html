@@ -71,7 +71,7 @@ li{max-width:68ch}
 
 <div class="wrap">
   <header style="display:flex;flex-direction:column;gap:8px">
-    <div class="eyebrow">Block diagram · rev B · after senior review</div>
+    <div class="eyebrow">Block diagram · rev C draft · pin mux + headers</div>
     <h1>Field Comm Node Board</h1>
     <p class="lede">A minimal CAN-FD / LIN node for field debugging and for commanding pump and light edge nodes. It has only an LDO, the MCU, two transceivers and a debug header. Every MCU pin goes out to the main headers.</p>
   </header>
@@ -116,14 +116,22 @@ li{max-width:68ch}
       <path class="w-sig" d="M390 265 H438" marker-end="url(#as)"/>
       <text class="tl" x="396" y="259">2 pins</text>
 
+      <!-- Crystal -->
+      <rect class="b b-gray" x="20" y="330" width="140" height="70" rx="6"/>
+      <text class="th" x="32" y="353">Y1 · ECO crystal</text>
+      <text class="tm" x="32" y="372">e.g. 16 MHz</text>
+      <text class="tm" x="32" y="388">P0_6 / P0_7</text>
+      <path class="w-sig" d="M160 365 H438" marker-end="url(#as)"/>
+      <text class="tl" x="300" y="359">CAN clock</text>
+
       <!-- MCU -->
       <rect class="b b-mask" x="440" y="70" width="230" height="290" rx="8" style="stroke-width:2.5"/>
       <text class="tm" x="458" y="98">MCU · U1</text>
       <text class="th" x="458" y="122" style="font-size:16px">CY8C4147LQS-S473</text>
-      <text class="t" x="458" y="146">PSoC 4 · Cortex-M0+ 48 MHz</text>
-      <text class="t" x="458" y="166">128 KB flash · 40-QFN</text>
+      <text class="t" x="458" y="146">PSoC 4100S Plus · M0+ 48 MHz</text>
+      <text class="t" x="458" y="166">128 KB flash · 40-QFN · 4 SCB</text>
       <text class="t" x="458" y="186">34 GPIO · VDD = 5 V</text>
-      <text class="t" x="458" y="206">CAN FD (classic / FD by FW)</text>
+      <text class="t" x="458" y="206" style="fill:var(--warn)">CAN 2.0B only (no FD)</text>
       <text class="tm" x="458" y="240">Firmware roles:</text>
       <text class="tm" x="458" y="258">LIN master · CAN node</text>
       <text class="tm" x="458" y="274">CAN↔LIN gateway · simulator</text>
@@ -200,17 +208,18 @@ li{max-width:68ch}
       <table>
         <thead><tr><th>Function</th><th>Signals</th><th class="n">Pins</th></tr></thead>
         <tbody>
-          <tr><td>SWD debug</td><td class="sig">SWDIO, SWCLK</td><td class="n">2</td></tr>
-          <tr><td>CAN FD</td><td class="sig">TX, RX, STB</td><td class="n">3</td></tr>
-          <tr><td>LIN</td><td class="sig">TX, RX, EN</td><td class="n">3</td></tr>
-          <tr><td>Ignition wake</td><td class="sig">IGN</td><td class="n">1</td></tr>
-          <tr><td>VBAT sense</td><td class="sig">ADC in</td><td class="n">1</td></tr>
-          <tr class="total"><td>Used on board</td><td></td><td class="n">10</td></tr>
-          <tr class="free"><td>Free for add-ons on headers</td><td></td><td class="n">24</td></tr>
+          <tr><td>SWD debug</td><td class="sig">P3_2 SWDIO, P3_3 SWCLK (fixed)</td><td class="n">2</td></tr>
+          <tr><td>CAN 2.0B</td><td class="sig">P6_1 RX, P6_2 TX, P6_0 STB</td><td class="n">3</td></tr>
+          <tr><td>LIN (SCB1 UART)</td><td class="sig">P3_0 RX, P3_1 TX, P3_4 EN</td><td class="n">3</td></tr>
+          <tr><td>Ignition wake</td><td class="sig">P3_5</td><td class="n">1</td></tr>
+          <tr><td>VBAT sense (SAR)</td><td class="sig">P2_3</td><td class="n">1</td></tr>
+          <tr><td>ECO crystal</td><td class="sig">P0_6 IN, P0_7 OUT</td><td class="n">2</td></tr>
+          <tr class="total"><td>Used on board</td><td></td><td class="n">12</td></tr>
+          <tr class="free"><td>Free for add-ons on headers</td><td></td><td class="n">22</td></tr>
         </tbody>
       </table>
       </div>
-      <p class="note" style="margin-top:10px">All 34 GPIO and XRES go to the headers, including the 10 used on the board. The 34-GPIO figure comes from distributor listings; check it against the datasheet.</p>
+      <p class="note" style="margin-top:10px">Source: Infineon PDL <code>gpio_psoc4100sp_40_qfn_2.h</code> and the ModusToolbox device-db entry for CY8C4147LQS-S473. Both confirm 34 GPIO, 4 SCBs and one CAN 2.0B block. All pins go to the headers. The two crystal pins go through DNP 0 Ω links, so header wiring can't disturb the oscillator.</p>
     </section>
 
     <section class="removed">
@@ -227,11 +236,72 @@ li{max-width:68ch}
     </section>
   </div>
 
+  <section class="removed" style="border-color:var(--warn)">
+    <h2 style="color:var(--warn)">CAN is 2.0B only, not CAN FD</h2>
+    <p>The device database lists this part as <b>PSoC 4100S Plus</b> with <code>CAN20B_Count = 1</code>. The PDL pin header names the block plain <code>can</code> (can_rx / can_tx / can_tx_enb_n). Firmware can't turn it into CAN FD. The TLE9351 transceiver is fine either way. On a network that carries FD frames, an active classic node sends error frames and disrupts the bus. On an FD network, keep this board in listen-only mode, or move to a part with CAN FD (PSoC 4100S Max, or CYT2B7).</p>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>Pin map (40-QFN, all 34 GPIO)</h2>
+      <div class="tablebox">
+      <table>
+        <thead><tr><th>Pin</th><th>Board use</th><th>Other functions worth knowing</th></tr></thead>
+        <tbody>
+          <tr><td class="sig">P0_0</td><td>free</td><td class="sig">SCB2 I²C SCL</td></tr>
+          <tr><td class="sig">P0_1</td><td>free</td><td class="sig">SCB2 I²C SDA</td></tr>
+          <tr><td class="sig">P0_2</td><td>free</td><td class="sig">GPIO / CapSense</td></tr>
+          <tr><td class="sig">P0_3</td><td>free</td><td class="sig">SCB2 SPI SS0</td></tr>
+          <tr><td class="sig">P0_4</td><td>free</td><td class="sig">SCB1/2 UART RX · WCO in</td></tr>
+          <tr><td class="sig">P0_5</td><td>free</td><td class="sig">SCB1/2 UART TX · WCO out</td></tr>
+          <tr><td class="sig">P0_6</td><td><b>ECO in</b></td><td class="sig">via DNP 0 Ω to header</td></tr>
+          <tr><td class="sig">P0_7</td><td><b>ECO out</b></td><td class="sig">via DNP 0 Ω to header</td></tr>
+          <tr><td class="sig">P1_0–P1_1</td><td>free</td><td class="sig">SCB0 UART alt · opamp in</td></tr>
+          <tr><td class="sig">P1_2–P1_3</td><td>free</td><td class="sig">opamp out · SCB2 I²C alt</td></tr>
+          <tr><td class="sig">P1_4, P1_7</td><td>free</td><td class="sig">PWM · P1_7 = ext Vref</td></tr>
+          <tr><td class="sig">P2_3</td><td><b>VBAT sense</b></td><td class="sig">SAR ADC (SARMUX)</td></tr>
+          <tr><td class="sig">P2_4–P2_7</td><td>free</td><td class="sig">SAR ADC inputs · SCB3 UART alt</td></tr>
+          <tr><td class="sig">P3_0 / P3_1</td><td><b>LIN RX / TX</b></td><td class="sig">SCB1 UART</td></tr>
+          <tr><td class="sig">P3_2 / P3_3</td><td><b>SWDIO / SWCLK</b></td><td class="sig">fixed</td></tr>
+          <tr><td class="sig">P3_4</td><td><b>LIN EN</b></td><td class="sig">PWM</td></tr>
+          <tr><td class="sig">P3_5</td><td><b>IGN wake</b></td><td class="sig">PWM</td></tr>
+          <tr><td class="sig">P3_6–P3_7</td><td>free</td><td class="sig">PWM · LPCOMP</td></tr>
+          <tr><td class="sig">P4_0–P4_3</td><td>free</td><td class="sig">SCB0 full set: UART / I²C / SPI</td></tr>
+          <tr><td class="sig">P6_0</td><td><b>CAN STB</b></td><td class="sig">SCB3 RX</td></tr>
+          <tr><td class="sig">P6_1 / P6_2</td><td><b>CAN RX / TX</b></td><td class="sig">CAN option 0</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note" style="margin-top:10px">CAN can also go on P4_0/P4_1. I put it on P6 so that P4 stays a complete SCB0 (UART + I²C + SPI) for add-ons such as a USB-UART dongle, RS-485 or a display.</p>
+    </section>
+
+    <section>
+      <h2>Main headers (2.54 mm, dual row)</h2>
+      <div class="tablebox">
+      <table>
+        <thead><tr><th>Header</th><th>Pins</th><th class="n">Size</th></tr></thead>
+        <tbody>
+          <tr><td><b>J4</b> · Ports 0 + 1</td><td class="sig">P0_0–P0_7, P1_0–P1_4, P1_7, 5V ×2, GND ×2, VBAT_P, GND</td><td class="n">2×10</td></tr>
+          <tr><td><b>J5</b> · Ports 2 + 3</td><td class="sig">P2_3–P2_7, P3_0–P3_7, XRES, 5V, GND</td><td class="n">2×8</td></tr>
+          <tr><td><b>J6</b> · Ports 4 + 6</td><td class="sig">P4_0–P4_3, P6_0–P6_2, 5V, GND ×2, VBAT_P, GND</td><td class="n">2×6</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <ul style="margin-top:12px">
+        <li>One header per pair of ports, so the silkscreen reads like the datasheet.</li>
+        <li>Silkscreen each pin with <code>port.pin</code>, plus the board function where one is assigned (for example <code>P6.2 CAN_TX</code>).</li>
+        <li>Every header has its own 5V and GND, so a plug-on module never needs a second cable.</li>
+        <li>Board-used pins stay on the headers for probing. Don't drive them from outside while the on-board function is active.</li>
+      </ul>
+    </section>
+  </div>
+
   <section>
     <h2>Open items before schematic</h2>
     <ol>
-      <li><b>Pin mux.</b> Assign CAN, LIN, SWD and the sense pins in Device Configurator, then group the free pins on the headers by function. <span class="chip">blocking</span></li>
-      <li><b>Header plan.</b> Decide the number of headers, the pin order and the silkscreen labels (port.pin + function).</li>
+      <li><b>CAN 2.0B vs FD.</b> Decide whether classic CAN is enough for the field networks, or change the MCU. <span class="chip w">blocking</span></li>
+      <li><b>ECO crystal.</b> Confirm the frequency, then check the pin map above in Device Configurator.</li>
+      <li><b>LIN master on SCB UART.</b> Plan how firmware generates the LIN break (baud-rate switch or driving TX as GPIO). Check whether Infineon's PSoC 4 LIN middleware supports master mode.</li>
       <li><b>Minimum protection.</b> Ask the senior about a DNP footprint for a series reverse-polarity diode. The LIN VS diode stays either way.</li>
       <li><b>TLE7259 WK and INH.</b> Decide whether to use them or tie them off.</li>
       <li><b>Connectors J1/J2.</b> Choose a locking type for the field, plus pin order.</li>

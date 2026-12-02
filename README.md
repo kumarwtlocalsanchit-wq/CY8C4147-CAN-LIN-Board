@@ -4,11 +4,11 @@ A CAN-FD / LIN communication node used for debugging in the field and for sendin
 
 **View the block diagram:** open `index.html` through GitHub Pages (the link is in the repo's About section).
 
-## Current revision: B
+## Current revision: C (draft)
 
 | Block | Part |
 |---|---|
-| MCU | CY8C4147LQS-S473 (PSoC 4, Cortex-M0+, CAN FD, 40-QFN, 34 GPIO) |
+| MCU | CY8C4147LQS-S473 (PSoC 4100S Plus, Cortex-M0+, CAN 2.0B, 40-QFN, 34 GPIO, 4 SCB) |
 | LDO | TLS850C2TE V50 (5 V / 500 mA, always-on) |
 | CAN FD transceiver | TLE9351VBSJ |
 | LIN transceiver | TLE7259-3GE |
@@ -17,6 +17,7 @@ A CAN-FD / LIN communication node used for debugging in the field and for sendin
 
 ## Revision history
 
+- **Rev C (draft):** pin mux and header plan; ECO crystal added; found CAN is 2.0B only.
 - **Rev B:** after senior review. Removed input protection, the USB-UART bridge, RS-485, the OLED, LEDs and buttons. All pins now go to the main headers.
 - **Rev A:** first draft with USB, RS-485, OLED, LEDs and buttons.
 
