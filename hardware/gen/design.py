@@ -203,17 +203,58 @@ for ref, rows, fp, val in (('J4', J4, 'H2x10', 'Ports 0+1'), ('J5', J5, 'H2x8', 
 PARTS += [dict(ref='H%d' % i, sym='MH', value='M3', fp=FP['MH'], pins={}, note='[J] mounting hole',
                no_bom=True) for i in range(1, 5)]
 
-# ================================================================ sheet layout
-# column x (mm), parts top-to-bottom; titles are drawn above each group
-LAYOUT = [
-    (55, [('POWER  12 V -> 5 V', ['J1', 'C1', 'C2', 'U1', 'C3', 'C4', 'C5', '#FLG1', '#FLG2']),
-          ('IGN / VBAT SENSE', ['R7', 'R8', 'C15', 'R9', 'R10', 'C16'])]),
-    (165, [('MCU  CY8C4147LQS-S473', ['U2', 'C6', 'C7', 'C8']),
-           ('16 MHz ECO', ['Y1', 'C9', 'C10', 'R1', 'R2'])]),
-    (285, [('SWD DEBUG', ['J3']),
-           ('CAN 2.0B', ['U3', 'C11', 'C12', 'R3', 'JP1', 'D1'])]),
-    (390, [('LIN  (JP2 fitted = master)', ['U4', 'D2', 'C13', 'R4', 'R5', 'JP2', 'D3', 'R6', 'C14', 'D4', '#FLG3']),
-           ('MOUNTING', ['H1', 'H2', 'H3', 'H4'])]),
-    (500, [('FIELD BUS', ['J2']),
-           ('MAIN HEADERS', ['J4', 'J5', 'J6'])]),
+# ================================================================ hierarchy (block-wise, e-bike style)
+# Nets drawn with global power symbols on every sheet (never become sheet ports)
+POWER_NETS = ('+5V', 'GND', 'VBAT')
+
+# One sheet per functional block. columns -> groups (dashed box + title) -> parts.
+# Any non-power net used on more than one sheet becomes a hierarchical port.
+MCU_SHEET = 'MCU'
+SHEETS = [
+    dict(name='Power_Supply', file='power_supply.kicad_sch', page='2',
+         title='Power supply - 12 V input, 5 V LDO, IGN / VBAT sense',
+         comments=('U1 TLS850C2TE V50: 5 V / 500 mA, always-on, RO drives MCU XRES',
+                   'No input protection (senior review decision, rev B)'),
+         columns=[[('J1  12 V input', ['J1', 'C1', 'C2', '#FLG1', '#FLG2'])],
+                  [('5 V LDO  TLS850C2TE V50', ['U1', 'C3', 'C4', 'C5'])],
+                  [('IGN wake divider', ['R7', 'R8', 'C15']),
+                   ('VBAT sense divider (SAR P2.3)', ['R9', 'R10', 'C16'])]]),
+    dict(name='MCU', file='mcu_cy8c4147.kicad_sch', page='3',
+         title='MCU - CY8C4147LQS-S473 (PSoC 4100S Plus), 16 MHz ECO, SWD',
+         comments=('Pinout: Infineon 002-20072 Rev *Q Table 2 (40-pin QFN)',
+                   'Pin functions: mtb-pdl-cat2 gpio_psoc4100sp_40_qfn_2.h'),
+         columns=[[('U2  CY8C4147LQS-S473', ['U2'])],
+                  [('VDD / VCCD decoupling', ['C6', 'C7', 'C8']),
+                   ('16 MHz ECO (P0.6 / P0.7)', ['Y1', 'C9', 'C10']),
+                   ('ECO pins to header (DNP 0R)', ['R1', 'R2'])],
+                  [('SWD debug', ['J3'])]]),
+    dict(name='CAN', file='can_tle9351.kicad_sch', page='4',
+         title='CAN 2.0B - TLE9351BVSJ transceiver',
+         comments=('PSoC 4100S Plus CAN block is classic CAN 2.0B (no FD)',
+                   'JP1 fitted = 120 R end-of-line termination'),
+         columns=[[('U3  TLE9351BVSJ', ['U3', 'C11', 'C12'])],
+                  [('Termination + ESD', ['R3', 'JP1', 'D1'])]]),
+    dict(name='LIN', file='lin_tle7259.kicad_sch', page='5',
+         title='LIN - TLE7259-3GE transceiver (master / slave by JP2)',
+         comments=('JP2 fitted + master firmware = LIN master; removed + slave firmware = slave',
+                   'Break: Cy_SCB_UART_SendBreakBlocking on SCB1 (P3.0 / P3.1)'),
+         columns=[[('U4  TLE7259-3GE', ['U4', 'R4', 'R5'])],
+                  [('VS supply (reverse diode)', ['D2', 'C13', '#FLG3'])],
+                  [('Master termination (JP2)', ['JP2', 'D3', 'R6']),
+                   ('Bus filter + ESD', ['C14', 'D4'])]]),
+    dict(name='Connectors_Headers', file='connectors_headers.kicad_sch', page='6',
+         title='Connectors - field bus J2, main headers J4-J6, mounting',
+         comments=('J4 Ports 0+1, J5 Ports 2+3 + XRES, J6 Ports 4+6; 5 V / GND / VBAT on each',
+                   'Board-used pins stay on the headers for probing'),
+         columns=[[('J2  field bus (5.08 mm)', ['J2']), ('Mounting holes', ['H1', 'H2', 'H3', 'H4'])],
+                  [('J4  Ports 0 + 1', ['J4'])],
+                  [('J5  Ports 2 + 3', ['J5']), ('J6  Ports 4 + 6', ['J6'])]]),
 ]
+
+# Port shape forced where pin types alone can't say it (passive dividers driving the MCU)
+PORT_SHAPE = {('Power_Supply', 'IGN_WAKE'): 'output', ('Power_Supply', 'VBAT_SNS'): 'output'}
+
+# Root sheet: where each block sits (x, y, width) in mm
+ROOT_BLOCKS = {'Power_Supply': (40.64, 50.8, 40.64), 'MCU': (149.86, 50.8, 45.72),
+               'CAN': (269.24, 50.8, 40.64), 'LIN': (269.24, 120.65, 40.64),
+               'Connectors_Headers': (350.52, 50.8, 40.64)}

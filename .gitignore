@@ -8,3 +8,4 @@ fp-info-cache
 __pycache__/
 hardware/kicad/*.rpt
 hardware/kicad/*.net
+.history/

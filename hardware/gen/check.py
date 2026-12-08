@@ -35,19 +35,38 @@ for net in root.iter('net'):
         got[(n.get('ref'), n.get('pin'))] = name
 os.remove(net_xml)
 
+# Hierarchical net names carry a sheet path (e.g. /Power_Supply/LDO_D), so compare
+# connectivity, not spelling: every design net must be exactly one KiCad net, and
+# no KiCad net may hold two design nets. The KiCad name must also END in the design name.
 bad = 0
+d2k, k2d = {}, {}
 for p in D.PARTS:
     if p.get('virtual'):
         continue
     for pin, want in p['pins'].items():
         have = got.get((p['ref'], pin))
         if want is None:
-            ok = have is None or have.startswith('unconnected-')
-        else:
-            ok = have == want
-        if not ok:
+            if not (have is None or have.startswith('unconnected-')):
+                bad += 1
+                print(f'MISMATCH {p["ref"]}.{pin}: should be unconnected, schematic={have}')
+            continue
+        if have is None:
             bad += 1
-            print(f'MISMATCH {p["ref"]}.{pin}: design={want} schematic={have}')
+            print(f'MISSING {p["ref"]}.{pin}: design={want}, not in netlist')
+            continue
+        if have.split('/')[-1] != want:
+            bad += 1
+            print(f'NAME {p["ref"]}.{pin}: design={want} schematic={have}')
+        d2k.setdefault(want, set()).add(have)
+        k2d.setdefault(have, set()).add(want)
+for dn, ks in d2k.items():
+    if len(ks) > 1:
+        bad += 1
+        print(f'SPLIT: design net {dn} is broken into {sorted(ks)}')
+for kn, ds in k2d.items():
+    if len(ds) > 1:
+        bad += 1
+        print(f'MERGED: KiCad net {kn} joins design nets {sorted(ds)}')
 nets = {}
 for (ref, pin), n in got.items():
     nets.setdefault(n, []).append(f'{ref}.{pin}')

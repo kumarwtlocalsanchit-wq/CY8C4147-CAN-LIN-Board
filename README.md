@@ -10,7 +10,7 @@ A CAN 2.0B / LIN communication node used for debugging in the field and for send
 |---|---|
 | `document/` | `block_diagram.html` (the page above); `reference/` holds Infineon PDL headers used for the pin map. Vendor datasheets sit in `document/datasheets/` locally and are not pushed. |
 | `hardware/gen/` | `design.py` is the source of truth (every pin and net). `build.py` generates the KiCad project; `check.py` proves the netlist matches and runs ERC. |
-| `hardware/kicad/` | Generated KiCad 10 project: schematic, symbol library, schematic PDF, BOM.csv, ERC summary. |
+| `hardware/kicad/` | Generated KiCad 10 project: root sheet + 5 block sheets, symbol library, schematic PDF, BOM.csv, ERC summary. |
 | `software/` | Firmware (not started). |
 
 Rebuild after editing `design.py`:
@@ -35,6 +35,7 @@ Rebuild after editing `design.py`:
 
 ## Revision history
 
+- **Schematic C2:** schematic made block-wise (hierarchical), using the same conventions as the e-bike project. Root block diagram plus Power_Supply, MCU, CAN, LIN and Connectors_Headers sheets; each block is grouped in a titled box; inter-sheet signals use hierarchical pins with direction. Circuit unchanged from C1; netlist matches design.py; ERC 0 errors, 0 warnings.
 - **Schematic C1:** KiCad 10 schematic generated; 47 parts; netlist matches design.py; ERC 0 errors, 0 warnings.
 - **Rev C:** pin mux and header plan; 16 MHz ECO crystal; CAN found to be 2.0B only (decided: keep, use listen-only on FD networks); LIN master/slave by jumper + separate firmware; no input protection (senior decision).
 - **Rev B:** after senior review. Removed input protection, the USB-UART bridge, RS-485, the OLED, LEDs and buttons. All pins now go to the main headers.

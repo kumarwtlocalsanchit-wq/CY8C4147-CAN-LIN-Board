@@ -307,7 +307,7 @@ li{max-width:68ch}
       <li><b>TLE7259 WK and INH.</b> Decide whether to use them or tie them off.</li>
       <li><b>Connectors J1/J2 (decided).</b> 5.08 mm pluggable terminal blocks: J1 3-pin (VBAT, IGN, GND), J2 4-pin (CAN_H, CAN_L, LIN, GND).</li>
       <li><b>LDO thermal check.</b> At 14 V in and 5 V out, sum the rail current and check the DPAK temperature rise. <span class="chip">your calc</span></li>
-      <li><b>KiCad 10 schematic: rev C1 generated.</b> 47 parts, netlist matches design.py pin-for-pin, ERC 0 errors / 0 warnings. Files in <code>hardware/kicad</code>. Next: visual review in KiCad, then PCB.</li>
+      <li><b>KiCad 10 schematic: rev C2, block-wise (hierarchical).</b> Root block diagram plus 5 sheets: Power_Supply, MCU, CAN, LIN, Connectors_Headers. Each sheet groups its circuit in titled boxes; signals between sheets use hierarchical pins with direction. 47 parts, netlist matches design.py pin-for-pin, ERC 0 errors / 0 warnings. Files in <code>hardware/kicad</code>. Next: review in KiCad, then PCB.</li>
       <li><b>Fail-safe behaviour.</b> Decide what the LIN nodes do when CAN goes silent.</li>
     </ol>
   </section>
